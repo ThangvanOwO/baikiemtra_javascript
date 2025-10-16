@@ -1,0 +1,251 @@
+\<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Học Sinh</title>
+</head>
+<body>
+    <script>
+        class HocSinh {
+            constructor({ maHS = null, hoTen, lopHoc, diemTB, hanhKiem }) {
+                this.maHS = maHS;
+                this.hoTen = hoTen;
+                this.lopHoc = lopHoc;
+                this.diemTB = diemTB;
+                this.hanhKiem = hanhKiem;
+            }
+
+            phanLoaiHocLuc() {
+                if (this.diemTB >= 9.0) return "Xuất Sắc";
+                if (this.diemTB >= 8.0) return "Giỏi";
+                if (this.diemTB >= 6.5) return "Khá";
+                if (this.diemTB >= 5.0) return "Trung Bình";
+                return "Kém";
+            }
+
+            hienThi() {
+                return `[${this.maHS}] ${this.hoTen} - Lớp: ${this.lopHoc} - ĐTB: ${this.diemTB} - Hạnh kiểm: ${this.hanhKiem} - Học lực: ${this.phanLoaiHocLuc()}`;
+            }
+        }
+
+        class SchoolSystem {
+            constructor() {
+                this.danhSach = [];
+                this.soLuongHocSinh = 0;
+            }
+
+            khoiTao(data = []) {
+                this.danhSach = data.map(hs => {
+                    if (!hs.maHS) {
+                        hs.maHS = this.taoMaHS();
+                        this.soLuongHocSinh++;
+                    }
+                    return new HocSinh(hs);
+                });
+                
+                if (data.length > 0 && data.some(hs => hs.maHS)) {
+                    this.soLuongHocSinh = this.danhSach.length;
+                }
+                
+                console.log(`Đã khởi tạo hệ thống với ${this.danhSach.length} học sinh`);
+            }
+
+            taoMaHS() {
+                const nam = new Date().getFullYear();
+                const soThuTu = String(this.soLuongHocSinh).padStart(3, '0');
+                return `ma${nam}${soThuTu}`;
+            }
+
+            themHocSinh(hocSinh) {
+                const maHS = this.taoMaHS();
+                this.soLuongHocSinh++;
+                
+                const hocSinhMoi = new HocSinh({ ...hocSinh, maHS });
+                this.danhSach.push(hocSinhMoi);
+                
+                console.log(`Đã thêm học sinh: ${hocSinhMoi.hienThi()}`);
+                return maHS;
+            }
+
+            timHocSinh(maHS) {
+                const regex = /^ma\d{4}\d{3}$/;
+                if (!regex.test(maHS)) {
+                    console.log(`Mã học sinh "${maHS}" không đúng quy cách (Format: maYYYYXXX)`);
+                    return null;
+                }
+
+                const hocSinh = this.danhSach.find(hs => hs.maHS === maHS);
+                
+                if (hocSinh) {
+                    console.log(`Tìm thấy: ${hocSinh.hienThi()}`);
+                    return hocSinh;
+                } else {
+                    console.log(`Không tìm thấy học sinh với mã: ${maHS}`);
+                    return null;
+                }
+            }
+
+            capNhatThongTin(maHS, duLieuMoi) {
+                const hocSinh = this.timHocSinh(maHS);
+                
+                if (!hocSinh) {
+                    return false;
+                }
+
+                const { maHS: _, ...dataCapNhat } = duLieuMoi;
+
+                Object.keys(dataCapNhat).forEach(key => {
+                    if (hocSinh.hasOwnProperty(key)) {
+                        hocSinh[key] = dataCapNhat[key];
+                    }
+                });
+
+                console.log(`Đã cập nhật: ${hocSinh.hienThi()}`);
+                return true;
+            }
+
+            xoaHocSinh(maHS) {
+                const viTri = this.danhSach.findIndex(hs => hs.maHS === maHS);
+                
+                if (viTri !== -1) {
+                    const hocSinhXoa = this.danhSach.splice(viTri, 1)[0];
+                    console.log(`Đã xóa: ${hocSinhXoa.hienThi()}`);
+                    return true;
+                }
+                
+                console.log(`Không tìm thấy học sinh với mã: ${maHS}`);
+                return false;
+            }
+
+            layDanhSachTheoLop(tenLop) {
+                const danhSachLop = this.danhSach.filter(hs => hs.lopHoc === tenLop);
+                
+                console.log(`\nDANH SÁCH LỚP ${tenLop} (${danhSachLop.length} học sinh):`);
+                console.log("=".repeat(80));
+                
+                if (danhSachLop.length === 0) {
+                    console.log("Không có học sinh nào");
+                } else {
+                    danhSachLop.forEach((hs, index) => {
+                        console.log(`${index + 1}. ${hs.hienThi()}`);
+                    });
+                }
+                
+                return danhSachLop;
+            }
+
+            thongKeHocLuc() {
+                const thongKe = {
+                    "Xuất Sắc": 0,
+                    "Giỏi": 0,
+                    "Khá": 0,
+                    "Trung Bình": 0,
+                    "Kém": 0
+                };
+
+                this.danhSach.forEach(hs => {
+                    const hocLuc = hs.phanLoaiHocLuc();
+                    thongKe[hocLuc]++;
+                });
+
+                console.log("\nTHỐNG KÊ HỌC LỰC:");
+                console.log("=".repeat(80));
+                Object.entries(thongKe).forEach(([loai, soLuong]) => {
+                    const phanTram = this.danhSach.length > 0 
+                        ? ((soLuong / this.danhSach.length) * 100).toFixed(2) 
+                        : 0;
+                    console.log(`${loai}: ${soLuong} học sinh (${phanTram}%)`);
+                });
+
+                return thongKe;
+            }
+
+            sapXepTheoDiem(kieuSapXep = 'giam') {
+                const danhSachSapXep = [...this.danhSach];
+
+                if (kieuSapXep === 'tang') {
+                    danhSachSapXep.sort((a, b) => a.diemTB - b.diemTB);
+                } else if (kieuSapXep === 'giam') {
+                    danhSachSapXep.sort((a, b) => b.diemTB - a.diemTB);
+                } else {
+                    console.log("Kiểu sắp xếp không hợp lệ. Sử dụng 'tang' hoặc 'giam'");
+                    return this.danhSach;
+                }
+
+                const kieuText = kieuSapXep === 'tang' ? 'Thấp -> Cao' : 'Cao -> Thấp';
+                console.log(`\nDANH SÁCH SẮP XẾP THEO ĐIỂM TB (${kieuText}):`);
+                console.log("=".repeat(80));
+                
+                danhSachSapXep.forEach((hs, index) => {
+                    console.log(`${index + 1}. ${hs.hienThi()}`);
+                });
+
+                return danhSachSapXep;
+            }
+
+            xuatDanhSach() {
+                console.log(`\nTOÀN BỘ DANH SÁCH (${this.danhSach.length} học sinh):`);
+                console.log("=".repeat(80));
+                
+                this.danhSach.forEach((hs, index) => {
+                    console.log(`${index + 1}. ${hs.hienThi()}`);
+                });
+            }
+        }
+
+        console.log("HỆ THỐNG QUẢN LÝ HỌC SINH TRƯỜNG HỌC");
+        console.log("=".repeat(80));
+
+        const school = new SchoolSystem();
+
+        const duLieuBanDau = [
+            { hoTen: "Nguyễn Văn Hoàng Phúc", lopHoc: "10A1", diemTB: 8.5, hanhKiem: "Tốt" },
+            { hoTen: "Nguyễn Phước Nguyên Chương", lopHoc: "10A1", diemTB: 9.2, hanhKiem: "Tốt" },
+            { hoTen: "Trằn Văn Anh Vũ", lopHoc: "10A2", diemTB: 7.0, hanhKiem: "Khá" },
+            { hoTen: "Phạm Thị Bê", lopHoc: "10A2", diemTB: 5.5, hanhKiem: "Trung bình" },
+            { hoTen: "Hà Văn Bảo Việt", lopHoc: "10A3", diemTB: 4.8, hanhKiem: "Yếu" },
+            { hoTen: "Nguyễn Văn Phú", lopHoc: "10A3", diemTB: 9.5, hanhKiem: "Tốt" },
+            { hoTen: "Đỗ Văn Khang", lopHoc: "10A1", diemTB: 6.8, hanhKiem: "Khá" },
+            { hoTen: "Ngô Thị Diệu My", lopHoc: "10A2", diemTB: 8.8, hanhKiem: "Tốt" }
+        ];
+
+        school.khoiTao(duLieuBanDau);
+
+        console.log("\nTHÊM HỌC SINH MỚI:");
+        school.themHocSinh({ hoTen: "Mai Văn Tuấn", lopHoc: "10A3", diemTB: 7.5, hanhKiem: "Tốt" });
+        school.themHocSinh({ hoTen: "Phạm Tăng Vũ", lopHoc: "10A1", diemTB: 9.8, hanhKiem: "Tốt" });
+
+        console.log("\nTÌM KIẾM HỌC SINH:");
+        school.timHocSinh("ma2025000");
+        school.timHocSinh("ma2025999");
+        school.timHocSinh("abc123");
+
+        console.log("\nCẬP NHẬT THÔNG TIN:");
+        school.capNhatThongTin("ma2025000", { 
+            diemTB: 9.0, 
+            hanhKiem: "Tốt",
+            maHS: "ma2025999"
+        });
+
+        school.layDanhSachTheoLop("10A1");
+        school.layDanhSachTheoLop("10A2");
+        school.layDanhSachTheoLop("10A3");
+
+        school.xuatDanhSach();
+
+        school.thongKeHocLuc();
+
+        school.sapXepTheoDiem('giam');
+        school.sapXepTheoDiem('tang');
+
+        console.log("\nXÓA HỌC SINH:");
+        school.xoaHocSinh("ma2025004");
+        school.xoaHocSinh("ma2025999");
+
+        school.xuatDanhSach();
+
+        school.thongKeHocLuc();
+    </script>
+</body>
+</html>
